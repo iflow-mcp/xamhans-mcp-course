@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "technova-mcp-server": {
+      "command": "/Users/jhayer/.local/bin/uv",
+      "args": [
+        "--directory",
+        "/Users/jhayer/Documents/mcp-servers/mcp-course",
+        "run",
+        "my_server.py"
+      ]
+    }
+  }
+}
