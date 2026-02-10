@@ -9,7 +9,7 @@ APP_LOG_PATH = os.path.join(os.path.dirname(__file__), "logs", "app.log")
 LOGS_DIR = os.path.join(os.path.dirname(__file__), "logs")
 
 # Create the server
-mcp = FastMCP("technova-customer-support",stateless_http=True)
+mcp = FastMCP("technova-customer-support")
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "data", "technova.db")
 
@@ -27,10 +27,10 @@ def get_db_connection():
 def get_customer(customer_id: str) -> Optional[dict]:
     """
     Retrieve customer information from the database by ID.
-    
+
     Args:
         customer_id: Unique identifier for the customer (e.g., ACM001)
-        
+
     Returns:
         Dictionary containing customer data or None if not found
     """
@@ -56,11 +56,11 @@ def get_customer(customer_id: str) -> Optional[dict]:
 def get_support_tickets(customer_id: str, timeframe: str) -> list:
     """
     Retrieve support tickets for a customer within the specified timeframe.
-    
+
     Args:
         customer_id: Unique identifier for the customer
         timeframe: Period to look back (7days, 30days, 90days)
-        
+
     Returns:
         List of ticket dictionaries ordered by creation date
     """
@@ -68,14 +68,14 @@ def get_support_tickets(customer_id: str, timeframe: str) -> list:
     try:
         # Calculate the date range based on timeframe parameter
         today = datetime.now()
-        
+
         if timeframe == "7days":
             start_date = (today - timedelta(days=7)).strftime("%Y-%m-%d")
         elif timeframe == "90days":
             start_date = (today - timedelta(days=90)).strftime("%Y-%m-%d")
         else:  # Default to 180 days
             start_date = (today - timedelta(days=180)).strftime("%Y-%m-%d")
-        
+
         # SQL query joins support_tickets and contacts tables
         query = """
         SELECT t.*, c.name as contact_name, c.title as contact_title
@@ -85,7 +85,7 @@ def get_support_tickets(customer_id: str, timeframe: str) -> list:
         ORDER BY t.created_date DESC
         """
         results = conn.execute(query, (customer_id, start_date)).fetchall()
-        
+
         # Convert sqlite3.Row objects to regular dictionaries
         return [dict(row) for row in results]
     finally:
@@ -95,29 +95,29 @@ def get_support_tickets(customer_id: str, timeframe: str) -> list:
 def format_support_summary(customer: dict, tickets: list, timeframe: str) -> str:
     """
     Format customer and ticket data into a readable summary.
-    
+
     Args:
         customer: Dictionary containing customer data
         tickets: List of ticket dictionaries
         timeframe: Period of time covered (e.g., "30days")
-        
+
     Returns:
         Formatted text summary with customer info and ticket details
     """
     if not customer:
         return "Customer not found."
-    
+
     if not tickets:
         return f"No support tickets found for {customer['name']} in the last {timeframe}."
-    
+
     # Analyze tickets by status and priority
     open_tickets = [t for t in tickets if t["status"] == "Open"]
     resolved_tickets = [t for t in tickets if t["status"] == "Resolved"]
     high_priority = [t for t in tickets if t["priority"] in ["High", "Critical"]]
-    
+
     # Start building the summary with customer name and timeframe
     summary = f"Support Summary for {customer['name']} ({timeframe}):\n\n"
-    
+
     # Customer information section
     summary += "CUSTOMER INFORMATION:\n"
     summary += f"Industry: {customer['industry']}\n"
@@ -125,25 +125,25 @@ def format_support_summary(customer: dict, tickets: list, timeframe: str) -> str
     summary += f"Subscription: {customer['plan']} ({customer['seats']} seats)\n"
     summary += f"Renewal Date: {customer['renewal_date']}\n"
     summary += f"Subscription Status: {customer['subscription_status']}\n\n"
-    
+
     # Ticket statistics section
     summary += "SUPPORT SUMMARY:\n"
     summary += f"- Total tickets: {len(tickets)}\n"
     summary += f"- Open tickets: {len(open_tickets)}\n"
     summary += f"- Resolved tickets: {len(resolved_tickets)}\n"
     summary += f"- High/Critical priority: {len(high_priority)}\n\n"
-    
+
     # Individual ticket details section
     summary += "RECENT TICKETS:\n"
     for ticket in tickets:
         resolved_text = f"Resolved: {ticket['resolved_date']}" if ticket['resolved_date'] else "Still Open"
-        
+
         summary += f"- [{ticket['priority']}] {ticket['subject']} ({ticket['status']})\n"
         summary += f"  Created: {ticket['created_date']} | {resolved_text}\n"
         summary += f"  Reported by: {ticket['contact_name']}, {ticket['contact_title']}\n"
         summary += f"  Description: {ticket['description']}\n\n"
-    
-    return summary    
+
+    return summary
 
 
 def setup_logs_directory():
@@ -151,10 +151,10 @@ def setup_logs_directory():
     try:
         # Create logs directory
         os.makedirs(LOGS_DIR, exist_ok=True)
-        
-     
+
+
         print(f"Logs directory setup complete: {LOGS_DIR}")
-        
+
     except Exception as e:
         print(f"Error setting up logs directory: {e}")
 
@@ -166,11 +166,11 @@ def generate_support_summary(customer_id: str, timeframe: str = "30days") -> str
     """
     Generate a concise summary of recent support tickets for a customer.
     This function is exposed as an MCP tool for client applications.
-    
+
     Args:
         customer_id: The unique ID of the customer (e.g., ACM001, GLX002, UMB003)
         timeframe: Lookback period for support tickets (7days, 30days, 90days)
-        
+
     Returns:
         Formatted summary text with customer and ticket information
     """
@@ -179,10 +179,10 @@ def generate_support_summary(customer_id: str, timeframe: str = "30days") -> str
         customer = get_customer(customer_id)
         if not customer:
             return f"Error: Customer with ID {customer_id} not found."
-        
+
         # Step 2: Retrieve support tickets for the specified timeframe
         tickets = get_support_tickets(customer_id, timeframe)
-        
+
         # Step 3: Format the data into a readable summary
         return format_support_summary(customer, tickets, timeframe)
     except Exception as e:
@@ -250,7 +250,7 @@ async def get_customer_logs(customer_id: str) -> str:
 
     except Exception as e:
         raise ResourceError(f"Error reading customer logs for {customer_id}: {str(e)}")
-    
+
 
 # ============== MCP PROMPTS ==============
 
@@ -322,18 +322,27 @@ Analyze the last {timeframe} and include:
 
 Format as a structured briefing document that a senior support agent can quickly understand and act upon."""
 
-# Entry point for running the MCP server
-if __name__ == "__main__":
+def main():
+    """Main entry point for the MCP server."""
     print(f"TechNova CustomerLookup MCP server starting...")
     print(f"Database path: {DB_PATH}")
     print(f"Logs directory: {LOGS_DIR}")
-    
-    port = int(os.environ.get('PORT', 8080))
 
-    mcp.run(
-        transport="streamable-http",
-        host="0.0.0.0",
-        port=port,  
-        log_level="debug",
-    )
+    # Check if transport environment variable is set
+    transport = os.environ.get('MCP_TRANSPORT', 'stdio')
 
+    if transport == 'streamable-http':
+        port = int(os.environ.get('PORT', 8080))
+        mcp.run(
+            transport="streamable-http",
+            host="0.0.0.0",
+            port=port,
+            log_level="debug",
+        )
+    else:
+        # Default to stdio for local testing
+        mcp.run()
+
+# Entry point for running the MCP server
+if __name__ == "__main__":
+    main()

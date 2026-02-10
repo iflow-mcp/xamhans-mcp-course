@@ -1,10 +1,20 @@
 [project]
-name = "mcp-course"
+name = "iflow-mcp_xamhans-mcp-course"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = [
     "anthropic>=0.52.2",
     "fastmcp>=2.5.1",
 ]
+
+[project.scripts]
+iflow-mcp_xamhans-mcp-course = "my_server:main"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["my_server"]
